@@ -99,6 +99,9 @@ class ArticleListModel : BaseModel(), ArticleListContract.Model {
                     data
                 }
             }
+            // NGA 偶发返回被截断的 JSON，fastjson 会抛 ArrayIndexOutOfBoundsException，
+            // 这里对解析失败自动重试一次，避免整页变成“加载失败”。
+            .retry(1) { error -> error is ServerException }
             .observeOn(AndroidSchedulers.mainThread())
             .compose(getLifecycleProvider().bindUntilEvent(FragmentEvent.DETACH))
             .subscribe(object : BaseSubscriber<ThreadData>() {

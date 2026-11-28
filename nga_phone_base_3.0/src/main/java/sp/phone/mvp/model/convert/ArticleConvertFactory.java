@@ -59,17 +59,34 @@ public class ArticleConvertFactory {
                     .replaceAll("\"author\":(0\\d+),", "\"author\":\"$1\",")
                     .replaceAll("\"alterinfo\":\"\\[(\\w|\\s)+\\]\\s+\",", ""); //部分页面打不开的问题
 //            NLog.e(js);
-            JSONObject obj = (JSONObject) JSON.parseObject(js).get("data");
+            JSONObject obj = null;
+            try {
+                obj = (JSONObject) JSON.parseObject(js).get("data");
+            } catch (Exception parseError) {
+                String fixed = JsonRepair.repair(js);
+                if (fixed != null) {
+                    try {
+                        obj = (JSONObject) JSON.parseObject(fixed).get("data");
+                        NLog.e(TAG, "json truncated, repaired " + js.length() + " -> " + fixed.length());
+                    } catch (Exception ignore) {
+                        // 修补也没救回来，走原来的失败处理
+                    }
+                }
+                if (obj == null) {
+                    throw parseError;
+                }
+            }
             NLog.d(TAG, "js = :\n" + js);
             if (obj == null) {
                 return null;
             }
-            int allRows = (Integer) obj.get("__ROWS");
+            Object allRowsObj = obj.get("__ROWS");
+            int allRows = allRowsObj instanceof Number ? ((Number) allRowsObj).intValue() : 0;
             data = new ThreadData();
             data.setRawData(js);
             data.setThreadInfo(buildThreadPageInfo(obj));
             data.setRowList(buildThreadRowList(obj));
-            data.set__ROWS(allRows);
+            data.set__ROWS(allRows > 0 ? allRows : data.getRowList().size());
             data.setRowNum(data.getRowList().size());
         } catch (Exception e) {
             NLog.e(TAG, "can not parse :\n" + js);
@@ -93,7 +110,8 @@ public class ArticleConvertFactory {
 
     private static List<ThreadRowInfo> buildThreadRowList(JSONObject obj) {
         JSONObject subObj = (JSONObject) obj.get("__R");
-        int rows = (Integer) obj.get("__R__ROWS");
+        Object rowsObj = obj.get("__R__ROWS");
+        int rows = rowsObj instanceof Number ? ((Number) rowsObj).intValue() : subObj.size();
         JSONObject userInfoMap = (JSONObject) obj.get("__U");
         if (subObj == null) {
             return new ArrayList<>();
