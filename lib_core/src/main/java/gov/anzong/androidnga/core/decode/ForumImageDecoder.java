@@ -31,7 +31,7 @@ public class ForumImageDecoder implements IForumDecoder {
 
     private static final String REPLACE_IMG_WITH_HTTP = "<a href='$1'><img src='$1'></a>";
 
-    private static final String DEFAULT_IMAGE_DOMAIN = "http://img.nga.178.com";
+    private static final String DEFAULT_IMAGE_DOMAIN = "https://img.nga.cn";
 
     @Override
     public String decode(String content) {
